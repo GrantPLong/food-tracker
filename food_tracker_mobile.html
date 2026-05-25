@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Tracker - Mobile</title>
+    <style>
+        * { box-sizing: border-box; }
+        
+        body { 
+            margin: 0; 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; 
+            font-size: 15px; 
+            line-height: 1.6; 
+            background: #f0f4f8;
+            color: #1a202c;
+            min-height: 100vh;
+        }
+
+        body::before {
+            display: none;
+        }
+        
+        .container { max-width: 1280px; margin: 0 auto; padding: 1.5rem 1.5rem; }
+        
+        .header { 
+            margin-bottom: 2rem;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            
+        }
+        .header h1 { margin: 0; font-size: 42px; font-weight: 900; letter-spacing: -0.5px; background: #f29b22; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header p { margin: 0.5rem 0 0; color: #64748b; font-size: 14px; }
+        
+        .tabs { 
+            display: flex; 
+            gap: 0.5rem; 
+            margin-bottom: 2rem; 
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+
+        }
+        
+        .tab-btn { 
+            padding: 10px 18px; 
+            border: none; 
+            background: transparent; 
+            color: #64748b; 
+            cursor: pointer; 
+            font-size: 13px; 
+            font-weight: 600;
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .tab-btn:hover { color: #93bc7a; }
+        
+        .tab-btn.active { 
+            color: white;
+            background: #93bc7a;
+            box-shadow: 0 4px 12px rgba(137, 197, 34, 0.3);
+        }
+        
+        .tab-content { display: none; opacity: 0; }
+        .tab-content.active { display: block; opacity: 1; animation: fadeIn 0.4s ease-in forwards; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .card { 
+            background: rgba(255, 255, 255, 0.4); 
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 12px; 
+            padding: 2rem; 
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            transition: box-shadow 0.3s ease;
+        }
+        
+        .card:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); }
+        .card h3 { margin-top: 0; margin-bottom: 1.5rem; font-size: 20px; font-weight: 700; color: #0f172a; }
+        .card h4 { margin-top: 0; margin-bottom: 1rem; color: #0f172a; font-size: 16px; font-weight: 600; }
+        
+        .stat-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 1.5rem; 
+            margin-bottom: 2rem; 
+        }
+        
+        .stat-card { 
+            background: rgba(247, 253, 240, 0.75);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem; 
+            border-radius: 10px; 
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            transition: transform 0.3s ease;
+            text-align: center;
+        }
+        
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-label { font-size: 15px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 0.5rem; }
+        .stat-value { font-size: 32px; font-weight: 700; color: #93bc7a; }
+        
+        .macro-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 1.5rem; 
+            margin-bottom: 2rem; 
+        }
+        
+        .macro-card { 
+            background:  rgba(247, 253, 240, 0.75);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem; 
+            border-radius: 10px; 
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+        
+        .macro-label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 0.75rem; }
+        .macro-value { font-size: 18px; font-weight: 700; color: #93bc7a; margin-bottom: 0.5rem; }
+        .macro-bar { width: 100%; height: 8px; background: rgba(34, 197, 94, 0.2); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+        .macro-fill { height: 100%; background: #93bc7a ; transition: width 0.3s ease; }
+        .macro-target { font-size: 11px; color: #64748b; }
+        
+        .macro-danger { background: #fee2e2 ; border-color: rgba(239, 68, 68, 0.2); }
+        .macro-danger .macro-value { color: #dc2626; }
+        .macro-danger .macro-fill { background: #ef4444; }
+        
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 0.6rem; color: #1a202c; }
+        
+        .form-group input, 
+        .form-group select, 
+        .form-group textarea { 
+            width: 100%; 
+            padding: 11px 14px; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .form-group input:focus, 
+        .form-group select:focus, 
+        .form-group textarea:focus { 
+            outline: none;
+            border-color: #93bc7a;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+        }
+        
+        .form-group textarea { resize: vertical; min-height: 100px; }
+        
+        button { 
+            padding: 11px 18px; 
+            border: 1px solid #e2e8f0; 
+            background: white; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 13px; 
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #1a202c;
+        }
+        
+        button:hover { 
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        button.primary { 
+            background: #93bc7a ;
+            color: white; 
+            border-color: transparent;
+            width: 100%;
+        }
+        
+        button.primary:hover { 
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .meal-log { list-style: none; padding: 0; margin: 0; }
+        
+        .meal-item { 
+            background:  #f7fdf0;
+            padding: 1.25rem; 
+            border-radius: 8px; 
+            margin-bottom: 0.75rem; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            border: 1px solid rgba(34, 197, 94, 0.15);
+            transition: all 0.3s ease;
+        }
+        
+        .meal-item:hover { 
+            transform: translateX(4px);
+            box-shadow: 0 2px 8px rgba(34, 197, 94, 0.1);
+        }
+        
+        .meal-name { font-weight: 600; font-size: 14px; color: #0f172a; }
+        .meal-details { font-size: 12px; color: #64748b; margin-top: 0.4rem; }
+        .meal-remove { border: none; background: transparent; color: #ef4444; cursor: pointer; font-size: 18px; padding: 0; width: 24px; transition: color 0.2s ease; }
+        .meal-remove:hover { color: #dc2626; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        
+        .modal-content { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 2rem; 
+            max-width: 500px; 
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .modal-header h2 { margin: 0; font-size: 20px; }
+        .modal-close { background: none; border: none; color: #64748b; font-size: 24px; cursor: pointer; padding: 0; width: 24px; }
+        
+        .suggestion { 
+            background: #f7fdf0; 
+            border: 1px solid rgba(34, 197, 94, 0.3); 
+            padding: 10px 12px; 
+            border-radius: 6px; 
+            margin-bottom: 1rem; 
+            font-size: 13px;
+        }
+        
+        .suggestion button { width: auto; padding: 6px 12px; margin-right: 8px; }
+        
+        .recipes-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+            gap: 1.5rem; 
+        }
+        
+        .recipe-card { 
+            background: white; 
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 10px; 
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .recipe-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            border-color: #93bc7a;
+        }
+        
+        .recipe-title { font-size: 15px; font-weight: 700; margin: 0 0 0.5rem; color: #0f172a; }
+        .recipe-meta { font-size: 12px; color: #64748b; margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .recipe-meta span { display: inline-block; background: #f7fdf0; padding: 0.25rem 0.75rem; border-radius: 4px; }
+        .recipe-ingredients { font-size: 13px; margin-bottom: 1rem; color: #475569; }
+        .recipe-ingredients li { margin-bottom: 0.35rem; }
+        .recipe-nutrition { 
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 0.75rem; 
+            font-size: 12px; 
+            border-top: 1px solid #e2e8f0; 
+            padding-top: 1rem;
+        }
+        .recipe-nutrition strong { display: block; color: #93bc7a; font-weight: 700; }
+        
+        .divider { border-top: 1px solid #e2e8f0; padding-top: 2rem; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <h1 style="margin: 0;">Grants Food Tracker</h1>
+                <p style="margin: 0; color: #64748b; font-size: 14px;">FODMAP elimination phase • 2000 cal daily target • Full nutrition tracking</p>
+            </div>
+            <div id="header-date" style="font-size: 14px; color: #64748b; white-space: nowrap; flex-shrink: 0;"></div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="today">Today</button>
+        <button class="tab-btn" data-tab="history">History</button>
+        <button class="tab-btn" data-tab="log">Log Food</button>
+        <button class="tab-btn" data-tab="recipes">Recipes</button>
+        <button class="tab-btn" data-tab="fodmap">FODMAP Guide</button>
+        <button class="tab-btn" data-tab="database">Database</button>
+        <button class="tab-btn" data-tab="sync">Sync & Export</button>
+    </div>
+
+    <div id="today" class="tab-content active">
+        <div class="stat-grid">
+            <div class="stat-card">
+                <div class="stat-label">Calories eaten</div>
+                <div class="stat-value" id="cal-eaten">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Remaining</div>
+                <div class="stat-value" id="cal-remaining">2000</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Protein (g)</div>
+                <div class="stat-value" id="protein-total">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Carbon (kg CO₂)</div>
+                <div class="stat-value" id="carbon-total">0.0</div>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="card">
+                <h3>Macronutrient breakdown</h3>
+                <div class="macro-grid" id="macro-grid"></div>
+            </div>
+
+            <div class="card">
+                <h3>Today's items</h3>
+                <ul class="meal-log" id="today-meals">
+                    <li style="color: #999; text-align: center; padding: 1rem;">No meals logged yet</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="log" class="tab-content">
+        <div class="card">
+            <h3>Log a meal</h3>
+            
+            <div style="margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid #e2e8f0;">
+                <h4>Quick add from rotation</h4>
+                <div class="form-group">
+                    <label>Select meal</label>
+                    <select id="meal-select">
+                        <option value="">-- Choose a meal --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Meal type</label>
+                    <select id="meal-type-full">
+                        <option>Breakfast</option>
+                        <option>Lunch</option>
+                        <option>Dinner</option>
+                        <option>Snack</option>
+                    </select>
+                </div>
+                <button class="primary" id="log-meal-btn">Add meal</button>
+            </div>
+
+            <div>
+                <h4>Log individual food</h4>
+                <div class="form-group">
+                    <label>Food name</label>
+                    <input type="text" id="food-name" placeholder="e.g., chicken breast, salmon">
+                </div>
+                <div id="suggestion-box" style="display: none;"></div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <div style="display: flex; gap: 0.75rem;">
+                        <input type="number" id="food-amount" placeholder="100" style="flex: 1; min-width: 0;">
+                        <select id="food-unit" style="flex: 0.8;">
+                            <option value="g">g</option>
+                            <option value="serving">serving</option>
+                            <option value="ml">ml</option>
+                            <option value="oz">oz</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Meal type</label>
+                    <select id="meal-type-food">
+                        <option>Breakfast</option>
+                        <option>Lunch</option>
+                        <option>Dinner</option>
+                        <option>Snack</option>
+                    </select>
+                </div>
+                <button class="primary" id="log-food-btn">Log food</button>
+            </div>
+
+            <p id="log-status" style="font-size: 12px; color: #64748b; margin-top: 1rem; text-align: center;"></p>
+        </div>
+    </div>
+
+    <div id="recipes" class="tab-content">
+        <div class="card">
+            <h3>Your 30 recipes</h3>
+            <p style="color: #64748b; margin-bottom: 1.5rem;">Filter by meal type or browse all. Each shows exact nutrition per serving.</p>
+            <div style="margin-bottom: 1.5rem;">
+                <label style="font-weight: 600; margin-right: 1rem; color: #1a202c;">Filter:</label>
+                <select id="recipe-filter" style="width: 200px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;">
+                    <option value="">All recipes (30)</option>
+                    <option value="breakfast">Breakfast (10)</option>
+                    <option value="lunch">Lunch (10)</option>
+                    <option value="dinner">Dinner (10)</option>
+                </select>
+            </div>
+            <div class="recipes-grid" id="recipes-grid"></div>
+        </div>
+    </div>
+
+    <div id="fodmap" class="tab-content">
+        <div class="card">
+            <img src="fodmap-guide.jpeg" style="width: 100%; height: auto; border-radius: 8px;">
+        </div>
+    </div>
+
+    <div id="database" class="tab-content">
+        <div class="card">
+            <h3>Food database</h3>
+            <p style="color: #64748b; margin-bottom: 1.5rem;">Manage your food database. Export as CSV to backup or edit, then re-import.</p>
+            
+            <div style="margin-bottom: 2rem;">
+                <h4>Database stats</h4>
+                <p><strong id="db-count">0</strong> foods in database</p>
+                <button id="export-db-btn" class="primary" style="margin-bottom: 0.75rem; width: auto;">📥 Export database as CSV</button>
+                <button id="reset-db-btn" style="margin-left: 0.75rem; border-color: #dc2626; color: #dc2626;">Reset to defaults</button>
+            </div>
+
+            <div class="divider">
+                <h4>Import updated database</h4>
+                <div class="form-group">
+                    <label>Paste CSV (food_name, cal, protein, carbs, fat, satFat, fiber, sodium, cholesterol, carbon)</label>
+                    <textarea id="import-db-csv" placeholder="Paste CSV here..."></textarea>
+                </div>
+                <button id="import-db-btn" class="primary" style="margin-bottom: 0.75rem;">Merge database</button>
+                <p id="db-import-status" style="font-size: 12px; color: #64748b; text-align: center;"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="sync" class="tab-content">
+        <div class="card">
+            <h3>Backup & sync</h3>
+            <p style="color: #64748b;">Export your logs to Google Drive, or merge data from your phone.</p>
+            
+            <div style="margin-bottom: 2rem;">
+                <h4>Export</h4>
+                <button id="export-btn" class="primary" style="margin-bottom: 0.75rem;">📥 Export today's log</button>
+                <button id="export-week-btn" class="primary">📅 Export this week</button>
+                <p style="font-size: 12px; color: #64748b; margin-top: 0.75rem;">Download CSV files to backup or sync with your phone app.</p>
+            </div>
+
+            <div class="divider">
+                <h4>Import from phone</h4>
+                <div class="form-group">
+                    <label>Paste CSV from phone export</label>
+                    <textarea id="import-csv" placeholder="Paste the CSV content here..."></textarea>
+                </div>
+                <button id="import-btn" class="primary" style="margin-bottom: 0.75rem;">Merge logs</button>
+                <p id="import-status" style="font-size: 12px; color: #64748b; text-align: center;"></p>
+            </div>
+        </div>
+
+        <div class="card" style="border-color: #fee2e2; background: #fffbfb;">
+            <h3 style="color: #dc2626;">Data management</h3>
+            <button id="clear-data-btn" style="background: #fecaca; border-color: #dc2626; color: #991b1b; font-weight: 600; width: 100%;">🗑️ Clear all logs</button>
+            <p style="font-size: 12px; color: #991b1b; margin: 0.75rem 0 0;">This cannot be undone. Export first if you want to keep a backup.</p>
+        </div>
+    </div>
+
+    <div id="history" class="tab-content">
+        <div class="card">
+            <h3>View past days</h3>
+            <div class="form-group">
+                <label>Select date</label>
+                <input type="date" id="history-date-picker">
+            </div>
+            <button class="primary" id="load-history-btn" style="width: 100%; margin-bottom: 1rem;">Load day</button>
+            
+            <div id="history-content" style="display: none;">
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Calories</div>
+                        <div class="stat-value" id="hist-cal">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Protein (g)</div>
+                        <div class="stat-value" id="hist-protein">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Carbs (g)</div>
+                        <div class="stat-value" id="hist-carbs">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Fat (g)</div>
+                        <div class="stat-value" id="hist-fat">0</div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 1rem;">
+                    <h4 style="margin-top: 0;">Macronutrient breakdown</h4>
+                    <div class="macro-grid" id="hist-macro-grid"></div>
+                </div>
+
+                <div class="card" style="margin-top: 1rem;">
+                    <h4 style="margin-top: 0;">Meals eaten</h4>
+                    <ul class="meal-log" id="history-meals"></ul>
+                </div>
+            </div>
+        </div>
+    </div>    
+</div>
+
+<!-- Modal for adding new food -->
+<div id="add-food-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Add new food</h2>
+            <button class="modal-close" onclick="closeAddFoodModal()">×</button>
+        </div>
+        <div class="form-group">
+            <label>Serving size</label>
+            <div style="display: flex; gap: 0.75rem; align-items: center;">
+                <input type="number" id="new-food-serving-amount" placeholder="85" style="flex: 1; min-width: 0;">
+                <select id="new-food-serving-unit" style="flex: 0.8;">
+                    <option>g</option>
+                    <option>ml</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Food name</label>
+            <input type="text" id="new-food-name" placeholder="e.g., Greek yogurt">
+        </div>
+        <div class="form-group">
+            <label>Calories (per serving)</label>
+            <input type="number" id="new-food-cal" placeholder="220" step="0.1">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+                <label>Total Fat (g)</label>
+                <input type="number" id="new-food-fat" placeholder="5" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>Sat. Fat (g)</label>
+                <input type="number" id="new-food-satfat" placeholder="2" step="0.1">
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+                <label>Cholesterol (mg)</label>
+                <input type="number" id="new-food-chol" placeholder="10" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>Sodium (mg)</label>
+                <input type="number" id="new-food-sodium" placeholder="100" step="1">
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+                <label>Total Carbs (g)</label>
+                <input type="number" id="new-food-carbs" placeholder="20" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>Fiber (g)</label>
+                <input type="number" id="new-food-fiber" placeholder="2" step="0.1">
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+                <label>Sugar (g)</label>
+                <input type="number" id="new-food-sugar" placeholder="2" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>Protein (g)</label>
+                <input type="number" id="new-food-protein" placeholder="10" step="0.1">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Carbon (kg CO₂) - optional</label>
+            <input type="number" id="new-food-carbon" placeholder="0.5" step="0.1" value="0.5">
+        </div>
+        <button class="primary" id="save-new-food-btn" style="margin-bottom: 0.75rem;">Save food</button>
+        <button onclick="closeAddFoodModal()" style="width: 100%;">Cancel</button>
+    </div>
+</div>
+
+<script>
+const DAILY_TARGET = 2000;
+
+const DAILY_TARGETS = {
+    calories: 2000,
+    protein: 150,
+    carbs: 225,
+    fat: 65,
+    saturatedFat: 22,
+    fiber: 30,
+    sodium: 2300,
+    cholesterol: 200
+};
+
+let customDatabase = JSON.parse(localStorage.getItem('custom-food-db') || '{}');
+let foodDatabase = customDatabase;
+
+let todayLogs = JSON.parse(localStorage.getItem('logs-today') || '[]');
+let allLogs = JSON.parse(localStorage.getItem('logs-all') || '[]');
+
+// Import today's logs from CSV
+const todayCSVLogs = [
+    { name: 'Trader joes oat creamer brown sugar', calories: 134, protein: 0, carbs: 26.7, fat: 6.7, satFat: 0.5, fiber: 0, sodium: 167, cholesterol: 0, carbon: 0.12, mealType: 'Breakfast', date: '2026-05-24' },
+    { name: 'Black coffee', calories: 4, protein: 1, carbs: 0, fat: 0.1, satFat: 0, fiber: 0, sodium: 5, cholesterol: 0, carbon: 0.20, mealType: 'Breakfast', date: '2026-05-24' },
+    { name: 'Trader joes indian style flatbread (garlic)', calories: 220, protein: 7, carbs: 41, fat: 2.5, satFat: 0, fiber: 1, sodium: 230, cholesterol: 0, carbon: 0.50, mealType: 'Breakfast', date: '2026-05-24' },
+    { name: 'Orange', calories: 71, protein: 1, carbs: 12, fat: 0.3, satFat: 0, fiber: 2.4, sodium: 0, cholesterol: 0, carbon: 0.45, mealType: 'Breakfast', date: '2026-05-24' },
+    { name: 'Trader joes carolina gold barbeque sauce', calories: 60, protein: 0, carbs: 14, fat: 0, satFat: 0, fiber: 0, sodium: 410, cholesterol: 0, carbon: 0.50, mealType: 'Breakfast', date: '2026-05-24' },
+    { name: 'Gomacro bar heartwarming retreat (oatmeal chocolate chip)', calories: 260, protein: 12, carbs: 35, fat: 0, satFat: 1.5, fiber: 3, sodium: 60, cholesterol: 0, carbon: 0.50, mealType: 'Snack', date: '2026-05-24' },
+    { name: 'Trader joes spicy salmon roll', calories: 300, protein: 11, carbs: 52, fat: 6, satFat: 1, fiber: 2, sodium: 450, cholesterol: 15, carbon: 0.50, mealType: 'Lunch', date: '2026-05-24' }
+];
+
+if (todayLogs.length === 0) {
+    todayLogs = todayCSVLogs;
+    allLogs = [...allLogs, ...todayCSVLogs];
+    localStorage.setItem('logs-today', JSON.stringify(todayLogs));
+    localStorage.setItem('logs-all', JSON.stringify(allLogs));
+}
+
+const RECIPES = {
+    breakfast: [
+        { name: 'Scrambled Eggs & Spinach', servings: 1, ingredients: [{ name: 'Egg (whole)', amount: 3, unit: 'count', cal: 155, protein: 13, carbs: 1.1, fat: 11, satFat: 3.3, fiber: 0, sodium: 142, cholesterol: 372, carbon: 0.9 }, { name: 'Spinach', amount: 100, unit: 'g', cal: 23, protein: 2.9, carbs: 3.6, fat: 0.4, satFat: 0.1, fiber: 2.2, sodium: 71, cholesterol: 0, carbon: 0.2 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] },
+        { name: 'Grilled Chicken & White Rice', servings: 1, ingredients: [{ name: 'Chicken breast', amount: 150, unit: 'g', cal: 248, protein: 47, carbs: 0, fat: 5.4, satFat: 1.5, fiber: 0, sodium: 111, cholesterol: 128, carbon: 2.1 }, { name: 'White rice', amount: 150, unit: 'g', cal: 195, protein: 4.1, carbs: 42, fat: 0.5, satFat: 0.15, fiber: 0.6, sodium: 2, cholesterol: 0, carbon: 1.2 }, { name: 'Olive oil', amount: 5, unit: 'ml', cal: 60, protein: 0, carbs: 0, fat: 6.7, satFat: 0.95, fiber: 0, sodium: 1, cholesterol: 0, carbon: 0.15 }] },
+        { name: 'Salmon & Sweet Potato', servings: 1, ingredients: [{ name: 'Salmon fillet', amount: 120, unit: 'g', cal: 336, protein: 30, carbs: 0, fat: 24, satFat: 5.3, fiber: 0, sodium: 90, cholesterol: 66, carbon: 4.5 }, { name: 'Sweet potato', amount: 150, unit: 'g', cal: 129, protein: 2.4, carbs: 30, fat: 0.2, satFat: 0, fiber: 4.5, sodium: 83, cholesterol: 0, carbon: 0.45 }, { name: 'Olive oil', amount: 5, unit: 'ml', cal: 60, protein: 0, carbs: 0, fat: 6.7, satFat: 0.95, fiber: 0, sodium: 1, cholesterol: 0, carbon: 0.15 }] },
+        { name: 'Turkey & Brown Rice', servings: 1, ingredients: [{ name: 'Ground chicken', amount: 150, unit: 'g', cal: 215, protein: 30, carbs: 0, fat: 10, satFat: 2.7, fiber: 0, sodium: 113, cholesterol: 120, carbon: 2.8 }, { name: 'Brown rice', amount: 150, unit: 'g', cal: 167, protein: 3.9, carbs: 35, fat: 1.4, satFat: 0.3, fiber: 2.7, sodium: 11, cholesterol: 0, carbon: 1.2 }, { name: 'Olive oil', amount: 5, unit: 'ml', cal: 60, protein: 0, carbs: 0, fat: 6.7, satFat: 0.95, fiber: 0, sodium: 1, cholesterol: 0, carbon: 0.15 }] },
+        { name: 'Cod & Green Beans', servings: 1, ingredients: [{ name: 'Cod fillet', amount: 160, unit: 'g', cal: 160, protein: 35, carbs: 0, fat: 1.3, satFat: 0.3, fiber: 0, sodium: 123, cholesterol: 69, carbon: 1.8 }, { name: 'Green beans', amount: 120, unit: 'g', cal: 32, protein: 1.9, carbs: 7, fat: 0.1, satFat: 0, fiber: 3.2, sodium: 2, cholesterol: 0, carbon: 0.12 }, { name: 'White rice', amount: 100, unit: 'g', cal: 130, protein: 2.7, carbs: 28, fat: 0.3, satFat: 0.1, fiber: 0.4, sodium: 1, cholesterol: 0, carbon: 0.8 }] },
+        { name: 'Egg White Scramble', servings: 1, ingredients: [{ name: 'Egg white', amount: 180, unit: 'ml', cal: 86, protein: 18.6, carbs: 2.2, fat: 0.3, satFat: 0, fiber: 0, sodium: 1188, cholesterol: 0, carbon: 0.6 }, { name: 'Spinach', amount: 80, unit: 'g', cal: 18, protein: 2.3, carbs: 2.9, fat: 0.3, satFat: 0.08, fiber: 1.8, sodium: 57, cholesterol: 0, carbon: 0.16 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] },
+        { name: 'Chicken & Sweet Potato', servings: 1, ingredients: [{ name: 'Chicken breast', amount: 130, unit: 'g', cal: 215, protein: 40, carbs: 0, fat: 4.7, satFat: 1.3, fiber: 0, sodium: 96, cholesterol: 110, carbon: 1.82 }, { name: 'Sweet potato', amount: 150, unit: 'g', cal: 129, protein: 2.4, carbs: 30, fat: 0.2, satFat: 0, fiber: 4.5, sodium: 83, cholesterol: 0, carbon: 0.45 }, { name: 'Olive oil', amount: 5, unit: 'ml', cal: 60, protein: 0, carbs: 0, fat: 6.7, satFat: 0.95, fiber: 0, sodium: 1, cholesterol: 0, carbon: 0.15 }] },
+        { name: 'Tuna & Rice', servings: 1, ingredients: [{ name: 'Tuna (canned)', amount: 120, unit: 'g', cal: 120, protein: 26, carbs: 0, fat: 1, satFat: 0.2, fiber: 0, sodium: 389, cholesterol: 50, carbon: 1.2 }, { name: 'White rice', amount: 150, unit: 'g', cal: 195, protein: 4.1, carbs: 42, fat: 0.5, satFat: 0.15, fiber: 0.6, sodium: 2, cholesterol: 0, carbon: 1.2 }, { name: 'Olive oil', amount: 5, unit: 'ml', cal: 60, protein: 0, carbs: 0, fat: 6.7, satFat: 0.95, fiber: 0, sodium: 1, cholesterol: 0, carbon: 0.15 }] },
+        { name: 'Tilapia & Zucchini', servings: 1, ingredients: [{ name: 'Tilapia', amount: 150, unit: 'g', cal: 144, protein: 30, carbs: 0, fat: 2.6, satFat: 0.9, fiber: 0, sodium: 75, cholesterol: 75, carbon: 1.35 }, { name: 'Zucchini', amount: 150, unit: 'g', cal: 38, protein: 1.5, carbs: 7, fat: 0.4, satFat: 0.1, fiber: 1.5, sodium: 14, cholesterol: 0, carbon: 0.15 }, { name: 'White rice', amount: 100, unit: 'g', cal: 130, protein: 2.7, carbs: 28, fat: 0.3, satFat: 0.1, fiber: 0.4, sodium: 1, cholesterol: 0, carbon: 0.8 }] },
+        { name: 'Halibut & Broccoli', servings: 1, ingredients: [{ name: 'Halibut', amount: 160, unit: 'g', cal: 178, protein: 34, carbs: 0, fat: 3.7, satFat: 0.8, fiber: 0, sodium: 126, cholesterol: 65, carbon: 2.4 }, { name: 'Broccoli', amount: 120, unit: 'g', cal: 41, protein: 3.4, carbs: 8.4, fat: 0.5, satFat: 0.1, fiber: 2.9, sodium: 77, cholesterol: 0, carbon: 0.36 }, { name: 'Brown rice', amount: 100, unit: 'g', cal: 111, protein: 2.6, carbs: 23, fat: 0.9, satFat: 0.2, fiber: 1.8, sodium: 7, cholesterol: 0, carbon: 1.2 }] }
+    ],
+    lunch: [
+        { name: 'Grilled Chicken Salad', servings: 1, ingredients: [{ name: 'Chicken breast', amount: 180, unit: 'g', cal: 297, protein: 56, carbs: 0, fat: 6.5, satFat: 1.8, fiber: 0, sodium: 133, cholesterol: 153, carbon: 2.52 }, { name: 'Spinach', amount: 100, unit: 'g', cal: 23, protein: 2.9, carbs: 3.6, fat: 0.4, satFat: 0.1, fiber: 2.2, sodium: 71, cholesterol: 0, carbon: 0.2 }, { name: 'Carrot', amount: 80, unit: 'g', cal: 33, protein: 0.7, carbs: 8, fat: 0.2, satFat: 0, fiber: 2.2, sodium: 55, cholesterol: 0, carbon: 0.08 }, { name: 'Olive oil', amount: 15, unit: 'ml', cal: 179, protein: 0, carbs: 0, fat: 20, satFat: 2.8, fiber: 0, sodium: 3, cholesterol: 0, carbon: 0.45 }] },
+        { name: 'Salmon & Brown Rice', servings: 1, ingredients: [{ name: 'Salmon fillet', amount: 150, unit: 'g', cal: 420, protein: 38, carbs: 0, fat: 30, satFat: 6.6, fiber: 0, sodium: 113, cholesterol: 83, carbon: 5.6 }, { name: 'Brown rice', amount: 180, unit: 'g', cal: 200, protein: 4.7, carbs: 42, fat: 1.7, satFat: 0.3, fiber: 3.2, sodium: 13, cholesterol: 0, carbon: 1.44 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] },
+        { name: 'Tilapia & Rice', servings: 1, ingredients: [{ name: 'Tilapia', amount: 180, unit: 'g', cal: 173, protein: 36, carbs: 0, fat: 3.1, satFat: 1.1, fiber: 0, sodium: 90, cholesterol: 90, carbon: 1.62 }, { name: 'White rice', amount: 150, unit: 'g', cal: 195, protein: 4.1, carbs: 42, fat: 0.5, satFat: 0.15, fiber: 0.6, sodium: 2, cholesterol: 0, carbon: 1.2 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] },
+        { name: 'Cod with Spinach', servings: 1, ingredients: [{ name: 'Cod fillet', amount: 200, unit: 'g', cal: 200, protein: 44, carbs: 0, fat: 1.6, satFat: 0.4, fiber: 0, sodium: 154, cholesterol: 86, carbon: 2.2 }, { name: 'Spinach', amount: 150, unit: 'g', cal: 35, protein: 4.3, carbs: 5.4, fat: 0.6, satFat: 0.15, fiber: 3.3, sodium: 107, cholesterol: 0, carbon: 0.3 }, { name: 'White rice', amount: 120, unit: 'g', cal: 156, protein: 3.2, carbs: 34, fat: 0.4, satFat: 0.1, fiber: 0.5, sodium: 1, cholesterol: 0, carbon: 0.96 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] },
+        { name: 'Chicken Stir-fry', servings: 1, ingredients: [{ name: 'Chicken breast', amount: 160, unit: 'g', cal: 265, protein: 50, carbs: 0, fat: 5.8, satFat: 1.6, fiber: 0, sodium: 118, cholesterol: 136, carbon: 2.24 }, { name: 'Carrot', amount: 100, unit: 'g', cal: 41, protein: 0.9, carbs: 10, fat: 0.2, satFat: 0, fiber: 2.8, sodium: 69, cholesterol: 0, carbon: 0.1 }, { name: 'Zucchini', amount: 100, unit: 'g', cal: 25, protein: 1, carbs: 4.7, fat: 0.3, satFat: 0.1, fiber: 1.0, sodium: 9, cholesterol: 0, carbon: 0.1 }, { name: 'Brown rice', amount: 150, unit: 'g', cal: 167, protein: 3.9, carbs: 35, fat: 1.4, satFat: 0.2, fiber: 2.7, sodium: 11, cholesterol: 0, carbon: 1.2 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] },
+        { name: 'Tuna & Green Beans', servings: 1, ingredients: [{ name: 'Tuna (canned)', amount: 150, unit: 'g', cal: 150, protein: 32.5, carbs: 0, fat: 1.25, satFat: 0.3, fiber: 0, sodium: 486, cholesterol: 63, carbon: 1.5 }, { name: 'Green beans', amount: 150, unit: 'g', cal: 40, protein: 2.4, carbs: 8.7, fat: 0.1, satFat: 0, fiber: 4.0, sodium: 3, cholesterol: 0, carbon: 0.15 }, { name: 'White rice', amount: 140, unit: 'g', cal: 182, protein: 3.8, carbs: 39, fat: 0.4, satFat: 0.1, fiber: 0.6, sodium: 1, cholesterol: 0, carbon: 1.1 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] },
+        { name: 'Halibut Salad', servings: 1, ingredients: [{ name: 'Halibut', amount: 180, unit: 'g', cal: 200, protein: 38, carbs: 0, fat: 4.1, satFat: 0.9, fiber: 0, sodium: 142, cholesterol: 73, carbon: 2.7 }, { name: 'Green lettuce', amount: 100, unit: 'g', cal: 15, protein: 1.4, carbs: 2.9, fat: 0.2, satFat: 0, fiber: 1.3, sodium: 36, cholesterol: 0, carbon: 0.1 }, { name: 'Carrot', amount: 80, unit: 'g', cal: 33, protein: 0.7, carbs: 8, fat: 0.2, satFat: 0, fiber: 2.2, sodium: 55, cholesterol: 0, carbon: 0.08 }, { name: 'Zucchini', amount: 80, unit: 'g', cal: 20, protein: 0.8, carbs: 3.8, fat: 0.2, satFat: 0.08, fiber: 0.8, sodium: 7, cholesterol: 0, carbon: 0.08 }, { name: 'Olive oil', amount: 15, unit: 'ml', cal: 179, protein: 0, carbs: 0, fat: 20, satFat: 2.8, fiber: 0, sodium: 3, cholesterol: 0, carbon: 0.45 }] },
+        { name: 'Ground Chicken Rice', servings: 1, ingredients: [{ name: 'Ground chicken', amount: 170, unit: 'g', cal: 255, protein: 34, carbs: 0, fat: 12, satFat: 3.1, fiber: 0, sodium: 128, cholesterol: 136, carbon: 3.0 }, { name: 'White rice', amount: 150, unit: 'g', cal: 195, protein: 4.1, carbs: 42, fat: 0.5, satFat: 0.15, fiber: 0.6, sodium: 2, cholesterol: 0, carbon: 1.2 }, { name: 'Carrot', amount: 80, unit: 'g', cal: 33, protein: 0.7, carbs: 8, fat: 0.2, satFat: 0, fiber: 2.2, sodium: 55, cholesterol: 0, carbon: 0.08 }, { name: 'Olive oil', amount: 5, unit: 'ml', cal: 60, protein: 0, carbs: 0, fat: 6.7, satFat: 0.95, fiber: 0, sodium: 1, cholesterol: 0, carbon: 0.15 }] },
+        { name: 'Fish & Carrots', servings: 1, ingredients: [{ name: 'Cod fillet', amount: 180, unit: 'g', cal: 180, protein: 40, carbs: 0, fat: 1.4, satFat: 0.4, fiber: 0, sodium: 139, cholesterol: 77, carbon: 2.0 }, { name: 'Carrot', amount: 120, unit: 'g', cal: 49, protein: 1.1, carbs: 12, fat: 0.2, satFat: 0, fiber: 3.4, sodium: 83, cholesterol: 0, carbon: 0.12 }, { name: 'Brown rice', amount: 160, unit: 'g', cal: 178, protein: 4.2, carbs: 37, fat: 1.5, satFat: 0.3, fiber: 2.9, sodium: 11, cholesterol: 0, carbon: 1.28 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] },
+        { name: 'Sardine Bowl', servings: 1, ingredients: [{ name: 'Sardines', amount: 100, unit: 'g', cal: 208, protein: 25, carbs: 0, fat: 12, satFat: 2.4, fiber: 0, sodium: 505, cholesterol: 142, carbon: 2.0 }, { name: 'White rice', amount: 150, unit: 'g', cal: 195, protein: 4.1, carbs: 42, fat: 0.5, satFat: 0.15, fiber: 0.6, sodium: 2, cholesterol: 0, carbon: 1.2 }, { name: 'Green beans', amount: 100, unit: 'g', cal: 27, protein: 1.6, carbs: 6, fat: 0.1, satFat: 0, fiber: 2.7, sodium: 2, cholesterol: 0, carbon: 0.1 }, { name: 'Olive oil', amount: 10, unit: 'ml', cal: 119, protein: 0, carbs: 0, fat: 13.5, satFat: 1.9, fiber: 0, sodium: 2, cholesterol: 0, carbon: 0.3 }] }
+    ],
+    dinner: [
+        { name: 'Vegan Chili (no onion)', servings: 7, ingredients: [] },
+        { name: 'Grilled Chicken & Rice', servings: 1, ingredients: [] },
+        { name: 'Salmon with Vegetables', servings: 1, ingredients: [] },
+        { name: 'Cod Stir-fry', servings: 1, ingredients: [] },
+        { name: 'Ground Chicken Rice', servings: 1, ingredients: [] },
+        { name: 'Baked Tilapia', servings: 1, ingredients: [] },
+        { name: 'Chicken Breast Vegetables', servings: 1, ingredients: [] },
+        { name: 'Tuna Brown Rice', servings: 1, ingredients: [] },
+        { name: 'Halibut Salad', servings: 1, ingredients: [] },
+        { name: 'Sardine Rice Bowl', servings: 1, ingredients: [] }
+    ]
+};
+
+// Levenshtein distance for fuzzy matching
+function levenshteinDistance(a, b) {
+    const matrix = [];
+    for (let i = 0; i <= b.length; i++) {
+        matrix[i] = [i];
+    }
+    for (let j = 0; j <= a.length; j++) {
+        matrix[0][j] = j;
+    }
+    for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+            if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                matrix[i][j] = matrix[i - 1][j - 1];
+            } else {
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j - 1] + 1,
+                    matrix[i][j - 1] + 1,
+                    matrix[i - 1][j] + 1
+                );
+            }
+        }
+    }
+    return matrix[b.length][a.length];
+}
+
+// Find food with fuzzy matching
+function findFood(query) {
+    query = query.toLowerCase().trim();
+    const keys = Object.keys(foodDatabase);
+    
+    // Exact match
+    if (foodDatabase[query]) {
+        return { name: query, data: foodDatabase[query] };
+    }
+    
+    // Fuzzy match - find closest
+    let closest = null;
+    let minDistance = 3;
+    for (const key of keys) {
+        const distance = levenshteinDistance(query, key);
+        if (distance < minDistance) {
+            minDistance = distance;
+            closest = key;
+        }
+    }
+    
+    return closest ? { name: closest, distance: minDistance, data: foodDatabase[closest] } : null;
+}
+
+document.getElementById('food-name').addEventListener('input', (e) => {
+    const query = e.target.value.toLowerCase().trim();
+    const suggestionBox = document.getElementById('suggestion-box');
+    
+    if (!query || query.length < 1) {
+        suggestionBox.style.display = 'none';
+        return;
+    }
+    
+    // Find all foods that contain the query
+    const matches = Object.keys(foodDatabase).filter(food => 
+        food.includes(query)
+    ).slice(0, 5); // Show top 5 matches
+    
+    if (matches.length === 0) {
+        suggestionBox.style.display = 'none';
+        return;
+    }
+    
+    suggestionBox.style.display = 'block';
+    suggestionBox.innerHTML = matches.map(name => `
+        <div class="suggestion">
+            <strong>${name}</strong>
+            <button onclick="useFood('${name}')">Use</button>
+        </div>
+    `).join('');
+});
+
+window.useFood = (name) => {
+    document.getElementById('food-name').value = name;
+    document.getElementById('suggestion-box').style.display = 'none';
+};
+
+// Log food with complete macros
+document.getElementById('log-food-btn').addEventListener('click', () => {
+    const name = document.getElementById('food-name').value.trim();
+    const amount = parseFloat(document.getElementById('food-amount').value);
+    const unit = document.getElementById('food-unit').value;
+    const mealType = document.getElementById('meal-type-food').value;
+    
+    if (!name || !amount) {
+        document.getElementById('log-status').textContent = 'Enter food name and amount';
+        return;
+    }
+    
+    const found = findFood(name);
+    if (!found) {
+        document.getElementById('log-status').textContent = `"${name}" not found - click to add`;
+        openAddFoodModal(name);
+        return;
+    }
+    
+    const foodData = found.data;
+    let multiplier = 1;
+    
+    // If food has serving size info, check if user picked "serving" unit
+    if (foodData.servingSize && unit === 'serving') {
+        // User entered number of servings
+        multiplier = amount;
+    } else if (unit === 'g' || unit === 'ml') {
+        // Use per-100g values
+        if (foodData.calPer100) {
+            // New format with per-100g
+            multiplier = amount / 100;
+        } else {
+            // Old format, assume per-100g
+            multiplier = amount / 100;
+        }
+    } else if (unit === 'oz') {
+        multiplier = (amount * 28.35) / 100;
+    }
+    
+    // Calculate using the right base values
+    let calories, protein, carbs, fat, satFat, fiber, sodium, cholesterol, carbon;
+    
+    if (foodData.servingSize && unit === 'serving') {
+        // Multiply label values by number of servings
+        calories = foodData.cal * amount;
+        protein = foodData.protein * amount;
+        carbs = foodData.carbs * amount;
+        fat = foodData.fat * amount;
+        satFat = foodData.satFat * amount;
+        fiber = foodData.fiber * amount;
+        sodium = foodData.sodium * amount;
+        cholesterol = foodData.cholesterol * amount;
+        carbon = foodData.carbon * amount;
+    } else {
+        // Use per-100g values with multiplier
+        calories = (foodData.calPer100 || foodData.cal) * multiplier;
+        protein = (foodData.proteinPer100 || foodData.protein) * multiplier;
+        carbs = (foodData.carbsPer100 || foodData.carbs) * multiplier;
+        fat = (foodData.fatPer100 || foodData.fat) * multiplier;
+        satFat = (foodData.satFatPer100 || foodData.satFat) * multiplier;
+        fiber = (foodData.fiberPer100 || foodData.fiber) * multiplier;
+        sodium = (foodData.sodiumPer100 || foodData.sodium) * multiplier;
+        cholesterol = (foodData.cholesterolPer100 || foodData.cholesterol) * multiplier;
+        carbon = (foodData.carbonPer100 || foodData.carbon) * multiplier;
+    }
+    
+    const log = {
+        name: found.name.charAt(0).toUpperCase() + found.name.slice(1),
+        calories: calories,
+        protein: protein,
+        carbs: carbs,
+        fat: fat,
+        satFat: satFat,
+        fiber: fiber,
+        sodium: sodium,
+        cholesterol: cholesterol,
+        carbon: carbon,
+        mealType,
+        date: new Date().toLocaleDateString('en-CA')
+    };
+    
+    todayLogs.push(log);
+    allLogs.push(log);
+    localStorage.setItem('logs-today', JSON.stringify(todayLogs));
+    localStorage.setItem('logs-all', JSON.stringify(allLogs));
+    
+    document.getElementById('food-name').value = '';
+    document.getElementById('food-amount').value = '';
+    updateUI();
+    document.getElementById('log-status').textContent = '✓ Food logged!';
+    setTimeout(() => document.getElementById('log-status').textContent = '', 2000);
+});
+
+// Modal functions
+function openAddFoodModal(foodName = '') {
+    document.getElementById('add-food-modal').classList.add('active');
+    if (foodName) {
+        document.getElementById('new-food-name').value = foodName;
+    }
+    document.getElementById('new-food-name').focus();
+}
+
+function closeAddFoodModal() {
+    document.getElementById('add-food-modal').classList.remove('active');
+}
+
+document.getElementById('save-new-food-btn').addEventListener('click', () => {
+    const name = document.getElementById('new-food-name').value.trim().toLowerCase();
+    const servingAmount = parseFloat(document.getElementById('new-food-serving-amount').value);
+    const servingUnit = document.getElementById('new-food-serving-unit').value;
+    const cal = parseFloat(document.getElementById('new-food-cal').value) || 0;
+    const protein = parseFloat(document.getElementById('new-food-protein').value) || 0;
+    const carbs = parseFloat(document.getElementById('new-food-carbs').value) || 0;
+    const fat = parseFloat(document.getElementById('new-food-fat').value) || 0;
+    const satFat = parseFloat(document.getElementById('new-food-satfat').value) || 0;
+    const fiber = parseFloat(document.getElementById('new-food-fiber').value) || 0;
+    const sodium = parseFloat(document.getElementById('new-food-sodium').value) || 0;
+    const cholesterol = parseFloat(document.getElementById('new-food-chol').value) || 0;
+    const sugar = parseFloat(document.getElementById('new-food-sugar').value) || 0;
+    const carbon = parseFloat(document.getElementById('new-food-carbon').value) || 0.5;
+    
+    if (!name || !servingAmount) {
+        alert('Enter food name and serving size');
+        return;
+    }
+    
+    // Convert to per-100g
+    let servingGrams = servingAmount;
+    if (servingUnit === 'ml') servingGrams = servingAmount; // 1ml ≈ 1g for most foods
+    
+    const multiplier = 100 / servingGrams;
+    
+    foodDatabase[name] = { 
+        servingSize: servingAmount,
+        servingUnit: servingUnit,
+        cal: cal,
+        protein: protein,
+        carbs: carbs,
+        fat: fat,
+        satFat: satFat,
+        fiber: fiber,
+        sodium: sodium,
+        cholesterol: cholesterol,
+        carbon: carbon,
+        calPer100: cal * multiplier,
+        proteinPer100: protein * multiplier,
+        carbsPer100: carbs * multiplier,
+        fatPer100: fat * multiplier,
+        satFatPer100: satFat * multiplier,
+        fiberPer100: fiber * multiplier,
+        sodiumPer100: sodium * multiplier,
+        sugarPer100: sugar * multiplier,
+        cholesterolPer100: cholesterol * multiplier,
+        carbonPer100: carbon * multiplier
+    };
+    
+    customDatabase[name] = foodDatabase[name];
+    localStorage.setItem('custom-food-db', JSON.stringify(customDatabase));
+    
+    document.getElementById('log-status').textContent = `✓ Added "${name}"!`;
+    closeAddFoodModal();
+    updateDatabaseCount();
+    document.getElementById('log-food-btn').click();
+});
+
+// Database functions
+function updateDatabaseCount() {
+    document.getElementById('db-count').textContent = Object.keys(foodDatabase).length;
+}
+
+document.getElementById('export-db-btn').addEventListener('click', () => {
+    const csv = ['food_name,cal,protein,carbs,fat,satFat,fiber,sodium,cholesterol,carbon'];
+    Object.entries(foodDatabase).forEach(([name, data]) => {
+        csv.push(`"${name}",${data.cal},${data.protein},${data.carbs},${data.fat},${data.satFat},${data.fiber},${data.sodium},${data.cholesterol},${data.carbon}`);
+    });
+    const blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'food-database.csv';
+    a.click();
+    document.getElementById('db-import-status').textContent = '✓ Downloaded!';
+    setTimeout(() => document.getElementById('db-import-status').textContent = '', 2000);
+});
+
+document.getElementById('import-db-btn').addEventListener('click', () => {
+    const csv = document.getElementById('import-db-csv').value.trim();
+    if (!csv) {
+        document.getElementById('db-import-status').textContent = 'Paste CSV first';
+        return;
+    }
+    
+    const lines = csv.split('\n').slice(1);
+    let count = 0;
+    lines.forEach(line => {
+        const match = line.match(/"([^"]+)"|([^,]+)/g);
+        if (match && match.length >= 10) {
+            const name = match[0].replace(/"/g, '').toLowerCase();
+            if (name) {
+                foodDatabase[name] = {
+                    cal: parseFloat(match[1]) || 100,
+                    protein: parseFloat(match[2]) || 10,
+                    carbs: parseFloat(match[3]) || 10,
+                    fat: parseFloat(match[4]) || 5,
+                    satFat: parseFloat(match[5]) || 2,
+                    fiber: parseFloat(match[6]) || 0,
+                    sodium: parseFloat(match[7]) || 0,
+                    cholesterol: parseFloat(match[8]) || 0,
+                    carbon: parseFloat(match[9]) || 0.5
+                };
+                customDatabase[name] = foodDatabase[name];
+                count++;
+            }
+        }
+    });
+    
+    localStorage.setItem('custom-food-db', JSON.stringify(customDatabase));
+    document.getElementById('import-db-csv').value = '';
+    document.getElementById('db-import-status').textContent = `✓ Imported ${count} foods!`;
+    updateDatabaseCount();
+    setTimeout(() => document.getElementById('db-import-status').textContent = '', 3000);
+});
+
+document.getElementById('reset-db-btn').addEventListener('click', () => {
+    if (confirm('Reset database to defaults? Custom foods will be deleted.')) {
+        customDatabase = {};
+        foodDatabase = {};
+        localStorage.removeItem('custom-food-db');
+        updateDatabaseCount();
+        document.getElementById('db-import-status').textContent = '✓ Reset!';
+        setTimeout(() => document.getElementById('db-import-status').textContent = '', 2000);
+    }
+});
+
+// Updated updateUI with all macros
+const updateUI = () => {
+    const totalCal = todayLogs.reduce((s, log) => s + (log.calories || 0), 0);
+    const totalProtein = todayLogs.reduce((s, log) => s + (log.protein || 0), 0);
+    const totalCarbs = todayLogs.reduce((s, log) => s + (log.carbs || 0), 0);
+    const totalFat = todayLogs.reduce((s, log) => s + (log.fat || 0), 0);
+    const totalSatFat = todayLogs.reduce((s, log) => s + (log.satFat || 0), 0);
+    const totalFiber = todayLogs.reduce((s, log) => s + (log.fiber || 0), 0);
+    const totalSodium = todayLogs.reduce((s, log) => s + (log.sodium || 0), 0);
+    const totalCholesterol = todayLogs.reduce((s, log) => s + (log.cholesterol || 0), 0);
+    const totalCarbon = todayLogs.reduce((s, log) => s + (log.carbon || 0), 0);
+    
+    document.getElementById('cal-eaten').textContent = Math.round(totalCal);
+    document.getElementById('cal-remaining').textContent = Math.round(Math.max(0, DAILY_TARGET - totalCal));
+    document.getElementById('protein-total').textContent = Math.round(totalProtein);
+    document.getElementById('carbon-total').textContent = (Math.round(totalCarbon * 100) / 100).toFixed(2);
+    
+    const macroGrid = document.getElementById('macro-grid');
+    const macros = [
+        { label: 'Protein', value: totalProtein, target: DAILY_TARGETS.protein, unit: 'g', id: 'protein' },
+        { label: 'Carbs', value: totalCarbs, target: DAILY_TARGETS.carbs, unit: 'g', id: 'carbs' },
+        { label: 'Fat', value: totalFat, target: DAILY_TARGETS.fat, unit: 'g', id: 'fat' },
+        { label: 'Sat. Fat', value: totalSatFat, target: DAILY_TARGETS.saturatedFat, unit: 'g', id: 'satfat' },
+        { label: 'Fiber', value: totalFiber, target: DAILY_TARGETS.fiber, unit: 'g', id: 'fiber' },
+        { label: 'Sodium', value: totalSodium, target: DAILY_TARGETS.sodium, unit: 'mg', id: 'sodium' },
+        { label: 'Cholesterol', value: totalCholesterol, target: DAILY_TARGETS.cholesterol, unit: 'mg', id: 'chol' }
+    ];
+    
+    macroGrid.innerHTML = macros.map(m => {
+        const percent = Math.round((m.value / m.target) * 100);
+        const displayPercent = Math.min(percent, 100);
+        let className = 'macro-card';
+        if ((m.id === 'sodium' || m.id === 'chol' || m.id === 'satfat') && m.value > m.target) className += ' macro-danger';
+        
+        return `
+            <div class="${className}">
+                <div class="macro-label">${m.label}</div>
+                <div class="macro-value">${Math.round(m.value)}${m.unit}</div>
+                <div class="macro-bar"><div class="macro-fill" style="width: ${displayPercent}%"></div></div>
+                <div class="macro-target">${percent}% of ${m.target}${m.unit}</div>
+            </div>
+        `;
+    }).join('');
+    
+    const mealList = document.getElementById('today-meals');
+    if (todayLogs.length === 0) {
+        mealList.innerHTML = '<li style="color: #999; text-align: center; padding: 1rem;">No meals logged yet</li>';
+    } else {
+        mealList.innerHTML = todayLogs.map((log, idx) => `
+            <li class="meal-item">
+                <div>
+                    <div class="meal-name">${log.name}</div>
+                    <div class="meal-details">${Math.round(log.calories)} cal | ${Math.round(log.protein)}g protein | ${log.mealType}</div>
+                </div>
+                <button class="meal-remove" onclick="removeMeal(${idx})">×</button>
+            </li>
+        `).join('');
+    }
+};
+
+window.removeMeal = (idx) => {
+    todayLogs.splice(idx, 1);
+    localStorage.setItem('logs-today', JSON.stringify(todayLogs));
+    updateUI();
+};
+
+// Tab switching
+setTimeout(() => {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            e.currentTarget.classList.add('active');
+            const tabId = e.currentTarget.getAttribute('data-tab');
+            document.getElementById(tabId).classList.add('active');
+        });
+    });
+}, 100);
+
+// Close modal on outside click
+document.getElementById('add-food-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'add-food-modal') {
+        closeAddFoodModal();
+    }
+});
+
+// Other functions (export, import, etc.)
+document.getElementById('export-btn').addEventListener('click', () => {
+    const csv = ['Date,Meal Type,Food,Calories,Protein (g),Carbon (kg CO2)'];
+    todayLogs.forEach(log => {
+        csv.push(`${log.date},${log.mealType},${log.name},${Math.round(log.calories)},${Math.round(log.protein)},${(Math.round(log.carbon * 100) / 100).toFixed(2)}`);
+    });
+    const blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'food-log-' + new Date().toISOString().split('T')[0] + '.csv';
+    a.click();
+});
+
+document.getElementById('export-week-btn').addEventListener('click', () => {
+    const csv = ['Date,Meal Type,Food,Calories,Protein (g),Carbon (kg CO2)'];
+    allLogs.forEach(log => {
+        csv.push(`${log.date},${log.mealType},${log.name},${Math.round(log.calories)},${Math.round(log.protein)},${(Math.round(log.carbon * 100) / 100).toFixed(2)}`);
+    });
+    const blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'food-log-week.csv';
+    a.click();
+});
+
+document.getElementById('import-btn').addEventListener('click', () => {
+    const csv = document.getElementById('import-csv').value.trim();
+    if (!csv) {
+        document.getElementById('import-status').textContent = 'Paste CSV first';
+        return;
+    }
+    const lines = csv.split('\n').slice(1);
+    let count = 0;
+    lines.forEach(line => {
+        const [date, mealType, name, cal, protein, carbon] = line.split(',');
+        if (date && name) {
+            allLogs.push({
+                date: date.trim(),
+                mealType: mealType.trim(),
+                name: name.trim(),
+                calories: parseFloat(cal) || 0,
+                protein: parseFloat(protein) || 0,
+                carbon: parseFloat(carbon) || 0
+            });
+            count++;
+        }
+    });
+    localStorage.setItem('logs-all', JSON.stringify(allLogs));
+    document.getElementById('import-csv').value = '';
+    document.getElementById('import-status').textContent = `✓ Imported ${count} logs!`;
+    setTimeout(() => document.getElementById('import-status').textContent = '', 3000);
+});
+
+document.getElementById('clear-data-btn').addEventListener('click', () => {
+    if (confirm('Delete ALL logs? This cannot be undone.')) {
+        localStorage.removeItem('logs-today');
+        localStorage.removeItem('logs-all');
+        todayLogs = [];
+        allLogs = [];
+        updateUI();
+    }
+});
+
+// Populate meal select and recipes
+const mealSelect = document.getElementById('meal-select');
+['breakfast', 'lunch', 'dinner'].forEach(type => {
+    RECIPES[type].forEach(meal => {
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify({ ...meal, type });
+        opt.textContent = `${meal.name} (${type})`;
+        mealSelect.appendChild(opt);
+    });
+});
+
+updateUI();
+updateDatabaseCount();
+
+// History view
+document.getElementById('load-history-btn').addEventListener('click', () => {
+    const dateStr = document.getElementById('history-date-picker').value;
+    if (!dateStr) {
+        alert('Select a date');
+        return;
+    }
+    
+    const logsForDay = allLogs.filter(log => log.date === dateStr);
+    
+    if (logsForDay.length === 0) {
+        document.getElementById('history-content').style.display = 'none';
+        alert('No logs for ' + dateStr);
+        return;
+    }
+    
+    const totalCal = logsForDay.reduce((s, log) => s + (log.calories || 0), 0);
+    const totalProtein = logsForDay.reduce((s, log) => s + (log.protein || 0), 0);
+    const totalCarbs = logsForDay.reduce((s, log) => s + (log.carbs || 0), 0);
+    const totalFat = logsForDay.reduce((s, log) => s + (log.fat || 0), 0);
+    const totalSatFat = logsForDay.reduce((s, log) => s + (log.satFat || 0), 0);
+    const totalFiber = logsForDay.reduce((s, log) => s + (log.fiber || 0), 0);
+    const totalSodium = logsForDay.reduce((s, log) => s + (log.sodium || 0), 0);
+    const totalCholesterol = logsForDay.reduce((s, log) => s + (log.cholesterol || 0), 0);
+    
+    document.getElementById('hist-cal').textContent = Math.round(totalCal);
+    document.getElementById('hist-protein').textContent = Math.round(totalProtein);
+    document.getElementById('hist-carbs').textContent = Math.round(totalCarbs);
+    document.getElementById('hist-fat').textContent = Math.round(totalFat);
+    
+    const macros = [
+        { label: 'Protein', value: totalProtein, target: DAILY_TARGETS.protein, unit: 'g', id: 'protein' },
+        { label: 'Carbs', value: totalCarbs, target: DAILY_TARGETS.carbs, unit: 'g', id: 'carbs' },
+        { label: 'Fat', value: totalFat, target: DAILY_TARGETS.fat, unit: 'g', id: 'fat' },
+        { label: 'Sat. Fat', value: totalSatFat, target: DAILY_TARGETS.saturatedFat, unit: 'g', id: 'satfat' },
+        { label: 'Fiber', value: totalFiber, target: DAILY_TARGETS.fiber, unit: 'g', id: 'fiber' },
+        { label: 'Sodium', value: totalSodium, target: DAILY_TARGETS.sodium, unit: 'mg', id: 'sodium' },
+        { label: 'Cholesterol', value: totalCholesterol, target: DAILY_TARGETS.cholesterol, unit: 'mg', id: 'chol' }
+    ];
+    
+    document.getElementById('hist-macro-grid').innerHTML = macros.map(m => {
+        const percent = Math.round((m.value / m.target) * 100);
+        const displayPercent = Math.min(percent, 100);
+        let className = 'macro-card';
+        if ((m.id === 'sodium' || m.id === 'chol' || m.id === 'satfat') && m.value > m.target) className += ' macro-danger';
+        
+        return `
+            <div class="${className}">
+                <div class="macro-label">${m.label}</div>
+                <div class="macro-value">${Math.round(m.value)}${m.unit}</div>
+                <div class="macro-bar"><div class="macro-fill" style="width: ${displayPercent}%"></div></div>
+                <div class="macro-target">${percent}% of ${m.target}${m.unit}</div>
+            </div>
+        `;
+    }).join('');
+    
+    document.getElementById('history-meals').innerHTML = logsForDay.map(log => `
+        <li class="meal-item">
+            <div>
+                <div class="meal-name">${log.name}</div>
+                <div class="meal-details">${Math.round(log.calories)} cal | ${Math.round(log.protein)}g protein | ${log.mealType}</div>
+            </div>
+        </li>
+    `).join('');
+    
+    document.getElementById('history-content').style.display = 'block';
+});
+
+document.getElementById('recipe-filter').addEventListener('change', () => {
+    const filter = document.getElementById('recipe-filter').value;
+    const grid = document.getElementById('recipes-grid');
+    let recipes = [];
+    
+    if (!filter) {
+        recipes = [...RECIPES.breakfast, ...RECIPES.lunch, ...RECIPES.dinner];
+    } else {
+        recipes = RECIPES[filter];
+    }
+    
+    grid.innerHTML = recipes.map(recipe => `
+        <div class="recipe-card">
+            <div class="recipe-title">${recipe.name}</div>
+            <div class="recipe-meta"><span>${recipe.servings} serving(s)</span></div>
+            ${recipe.ingredients.length > 0 ? `
+                <div class="recipe-ingredients">
+                    <strong>Ingredients:</strong>
+                    <ul style="margin: 0.5rem 0; padding-left: 1.5rem;">
+                        ${recipe.ingredients.map(ing => `<li>${ing.amount}${ing.unit} ${ing.name}</li>`).join('')}
+                    </ul>
+                </div>
+            ` : ''}
+            <div class="recipe-nutrition">
+                <div><strong>Calories:</strong> ${Math.round(recipe.ingredients.reduce((s, i) => s + i.cal, 0))}</div>
+                <div><strong>Protein:</strong> ${Math.round(recipe.ingredients.reduce((s, i) => s + i.protein, 0))}g</div>
+                <div><strong>Carbs:</strong> ${Math.round(recipe.ingredients.reduce((s, i) => s + i.carbs, 0))}g</div>
+                <div><strong>Fat:</strong> ${Math.round(recipe.ingredients.reduce((s, i) => s + i.fat, 0))}g</div>
+            </div>
+        </div>
+    `).join('');
+});
+
+// Trigger on load
+document.getElementById('recipe-filter').dispatchEvent(new Event('change'));
+
+// Set date picker to today by default
+document.getElementById('history-date-picker').valueAsDate = new Date();
+
+// Check if day changed and reset todayLogs
+function checkNewDay() {
+    const lastDate = localStorage.getItem('logs-today-date');
+    const today = new Date().toISOString().split('T')[0];
+    
+    if (lastDate !== today) {
+        localStorage.setItem('logs-today-date', today);
+        todayLogs = [];
+        localStorage.setItem('logs-today', JSON.stringify(todayLogs));
+        updateUI();
+    }
+}
+
+checkNewDay();
+
+document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-CA');
+
+</script>
+</body>
+</html>
